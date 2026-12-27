@@ -206,6 +206,11 @@
           "type": "boolean",
           "default": true,
           "description": "Before launching an AVD that has hw.gpu.enabled=no (the avdmanager default, very slow), switch it to host GPU rendering by editing its config.ini."
+        },
+        "android.nvidiaPrimeRenderOffload": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Linux only: use the NVIDIA GPU for emulator rendering via PRIME Render Offload. Has no effect if the emulator uses software rendering."
         }
       }
     }

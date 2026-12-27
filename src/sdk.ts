@@ -52,8 +52,8 @@ export function runBuffer(cmd: string, args: string[]): Promise<Buffer> {
 export const adb = (serial: string | undefined, ...args: string[]) =>
   run(adbPath(), serial ? ['-s', serial, ...args] : args);
 
-export function spawnDetached(cmd: string, args: string[]) {
-  const p = spawn(cmd, args, { detached: true, stdio: 'ignore', env: { ...process.env, ANDROID_HOME: sdkRoot(), ANDROID_SDK_ROOT: sdkRoot() } });
+export function spawnDetached(cmd: string, args: string[], extraEnv: NodeJS.ProcessEnv = {}) {
+  const p = spawn(cmd, args, { detached: true, stdio: 'ignore', env: { ...process.env, ANDROID_HOME: sdkRoot(), ANDROID_SDK_ROOT: sdkRoot(), ...extraEnv } });
   p.unref();
 }
 
@@ -203,4 +203,28 @@ export function grpcPortFor(serial: string): number | undefined {
     }
   }
   return undefined;
+}
+
+/** Checks for an NVIDIA GPU with the proprietary driver on Linux (required for render offload). */
+export function hasNvidiaDriverOnLinux(): boolean {
+  if (process.platform !== "linux") return false;
+  const base = "/sys/bus/pci/devices";
+  try {
+    return fs.readdirSync(base).some((dev) => {
+      const read = (f: string) => fs.readFileSync(`${base}/${dev}/${f}`, "utf8").trim();
+      return read("vendor") === "0x10de" && read("class").startsWith("0x03") && fs.existsSync("/proc/driver/nvidia/version"); // NVIDIA vendor ID + display controller class + proprietary driver loaded
+    });
+  } catch {
+    return false;
+  }
+}
+
+/** Returns the extra environment variables for NVIDIA PRIME Render Offload, or an empty object if it is disabled or unsupported. */
+export function gpuEnv(): NodeJS.ProcessEnv {
+  if (!hasNvidiaDriverOnLinux() || !vscode.workspace.getConfiguration('android').get<boolean>('nvidiaPrimeRenderOffload', false)) { return {}; }
+  return {
+    __NV_PRIME_RENDER_OFFLOAD: '1',
+    __GLX_VENDOR_LIBRARY_NAME: 'nvidia',
+    __VK_LAYER_NV_optimus: 'NVIDIA_only',
+  };
 }

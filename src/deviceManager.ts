@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { Avd, Device, adb, freePort, avdmanagerPath, emulatorPath, installedSystemImages, listAvds, listDevices, run, spawnDetached, writeConfigValues } from './sdk';
+import { Avd, Device, adb, freePort, avdmanagerPath, emulatorPath, installedSystemImages, listAvds, listDevices, run, spawnDetached, writeConfigValues, gpuEnv } from './sdk';
 
 type Node = { kind: 'avd'; avd: Avd; running?: Device } | { kind: 'device'; device: Device };
 
@@ -42,12 +42,12 @@ export function registerDeviceManager(ctx: vscode.ExtensionContext, onChange: ()
 
   reg('android.startAvd', guard(async (n) => {
     const a = await pickAvd(n); if (!a) { return; }
-    spawnDetached(emulatorPath(), await launchArgs(a.name));
+    spawnDetached(emulatorPath(), await launchArgs(a.name), gpuEnv());
     vscode.window.setStatusBarMessage(`Starting ${a.name}…`, 5000);
   }));
   reg('android.coldBootAvd', guard(async (n) => {
     const a = await pickAvd(n); if (!a) { return; }
-    spawnDetached(emulatorPath(), [...(await launchArgs(a.name)), '-no-snapshot-load']);
+    spawnDetached(emulatorPath(), [...(await launchArgs(a.name)), '-no-snapshot-load'], gpuEnv());
   }));
   reg('android.stopAvd', guard(async (n) => {
     if (n?.kind === 'avd' && n.running) { await adb(n.running.serial, 'emu', 'kill'); }
@@ -55,7 +55,7 @@ export function registerDeviceManager(ctx: vscode.ExtensionContext, onChange: ()
   reg('android.wipeAvd', guard(async (n) => {
     const a = await pickAvd(n); if (!a) { return; }
     if ((await vscode.window.showWarningMessage(`Wipe data of ${a.name}?`, { modal: true }, 'Wipe')) === 'Wipe') {
-      spawnDetached(emulatorPath(), [...(await launchArgs(a.name)), '-wipe-data']);
+      spawnDetached(emulatorPath(), [...(await launchArgs(a.name)), '-wipe-data'], gpuEnv());
     }
   }));
   reg('android.deleteAvd', guard(async (n) => {

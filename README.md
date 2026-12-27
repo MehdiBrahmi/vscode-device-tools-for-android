@@ -48,6 +48,7 @@ Device tooling for Android inside VS Code, inspired by the tools found in Androi
 | `android.sdkPath` | `""` | Android SDK path. |
 | `android.embeddedEmulator` | `true` | Launch emulators without their own window (`-qt-hide-window -grpc <port>`) and show them in Running Devices. |
 | `android.fixSoftwareRendering` | `true` | Before launching an AVD with `hw.gpu.enabled=no` (the `avdmanager` default, very slow), switch it to host GPU by editing its `config.ini`. |
+| `android.nvidiaPrimeRenderOffload` | `false` | Linux only: run emulators on the NVIDIA GPU via PRIME Render Offload. Has no effect with software rendering. |
 | `android.mirrorIntervalMs` | `150` | Delay between captures in screenshot fallback mode. |
 | `android.logcat.maxEntries` | `50000` | Logcat entries kept in memory. |
 
@@ -63,6 +64,7 @@ Device tooling for Android inside VS Code, inspired by the tools found in Androi
 
 - **Nothing in Device Manager**: set `android.sdkPath`, then run *Device Tools: Refresh*.
 - **Emulator feels slow**: make sure `android.fixSoftwareRendering` is on, or set `hw.gpu.mode=auto` in the AVD.
+- **Emulator uses the integrated GPU on a Linux hybrid-graphics laptop**: enable `android.nvidiaPrimeRenderOffload` and make sure the AVD uses host graphics (`hw.gpu.mode=host`). Requires the proprietary NVIDIA driver. Only applies to emulators started by the extension, so restart any running emulator.
 - **Extended Controls open in a VS Code panel instead of the native window**: the emulator must be started by this extension (`-qt-hide-window`) or support the UI controller service.
 - **Physical device shows no live video**: authorize USB debugging on the device; otherwise the screenshot fallback is used.
 
